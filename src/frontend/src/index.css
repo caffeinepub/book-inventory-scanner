@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/assets/fonts/PlayfairDisplay.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/DMSans.woff2") format("woff2");
+}
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+
+    /* Warm cream background + dark navy foreground */
+    --background: 0.97 0.01 85;
+    --foreground: 0.19 0.07 262;
+
+    --card: 0.995 0.005 85;
+    --card-foreground: 0.19 0.07 262;
+
+    --popover: 0.995 0.005 85;
+    --popover-foreground: 0.19 0.07 262;
+
+    /* Deep navy primary */
+    --primary: 0.26 0.1 262;
+    --primary-foreground: 0.97 0.01 85;
+
+    /* Light cream secondary */
+    --secondary: 0.93 0.015 85;
+    --secondary-foreground: 0.26 0.1 262;
+
+    --muted: 0.93 0.015 85;
+    --muted-foreground: 0.52 0.04 255;
+
+    /* Warm amber accent */
+    --accent: 0.78 0.14 62;
+    --accent-foreground: 0.19 0.07 262;
+
+    --destructive: 0.58 0.22 27;
+    --destructive-foreground: 0.97 0 0;
+
+    --border: 0.88 0.02 80;
+    --input: 0.88 0.02 80;
+    --ring: 0.26 0.1 262;
+
+    --chart-1: 0.646 0.222 41.116;
+    --chart-2: 0.6 0.118 184.704;
+    --chart-3: 0.398 0.07 227.392;
+    --chart-4: 0.828 0.189 84.429;
+    --chart-5: 0.769 0.188 70.08;
+
+    --sidebar: 0.985 0 0;
+    --sidebar-foreground: 0.145 0 0;
+    --sidebar-primary: 0.205 0 0;
+    --sidebar-primary-foreground: 0.985 0 0;
+    --sidebar-accent: 0.97 0 0;
+    --sidebar-accent-foreground: 0.205 0 0;
+    --sidebar-border: 0.922 0 0;
+    --sidebar-ring: 0.708 0 0;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "DM Sans", system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: "Playfair Display", Georgia, serif;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: "Playfair Display", Georgia, serif;
+  }
+
+  .font-sans {
+    font-family: "DM Sans", system-ui, sans-serif;
+  }
+}
+
+/* Scan line animation */
+@keyframes scanLine {
+  0% {
+    top: 8px;
+  }
+  100% {
+    top: calc(100% - 8px);
+  }
+}
+
+.scan-line {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ef4444,
+    #f97316,
+    #ef4444,
+    transparent
+  );
+  box-shadow: 0 0 8px 2px rgba(239, 68, 68, 0.5);
+  animation: scanLine 2s ease-in-out infinite alternate;
+}
+
+/* Camera corners */
+.viewfinder-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: oklch(0.78 0.14 62);
+  border-style: solid;
+}
+
+.viewfinder-corner-tl {
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 3px;
+  border-radius: 4px 0 0 0;
+}
+
+.viewfinder-corner-tr {
+  top: 0;
+  right: 0;
+  border-width: 3px 3px 0 0;
+  border-radius: 0 4px 0 0;
+}
+
+.viewfinder-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3px 3px;
+  border-radius: 0 0 0 4px;
+}
+
+.viewfinder-corner-br {
+  bottom: 0;
+  right: 0;
+  border-width: 0 3px 3px 0;
+  border-radius: 0 0 4px 0;
+}
+
+/* Book card hover effect */
+.book-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.book-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(30, 40, 100, 0.12);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: oklch(0.97 0.01 85);
+}
+
+::-webkit-scrollbar-thumb {
+  background: oklch(0.88 0.02 80);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.78 0.04 255);
+}
