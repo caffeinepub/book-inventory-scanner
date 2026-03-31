@@ -1,15 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CameraOff, Loader2, QrCode, ScanLine } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { BookPlus, CameraOff, Loader2, QrCode, ScanLine } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Book } from "../backend";
 import { useCamera } from "../camera/useCamera";
+import ManualBookSheet from "../components/ManualBookSheet";
 import ScanResultSheet from "../components/ScanResultSheet";
 import { useActor } from "../hooks/useActor";
-import { useGetBooks } from "../hooks/useQueries";
-import { useAddBook } from "../hooks/useQueries";
+import { useAddBook, useGetBooks } from "../hooks/useQueries";
 import { parseOpenLibraryResponse } from "../utils/openLibrary";
 
 type ScanStatus = "idle" | "scanning" | "found" | "looking-up" | "error";
@@ -38,6 +39,8 @@ export default function ScanPage() {
     null,
   );
   const [isScanning, setIsScanning] = useState(false);
+  const [showManualSheet, setShowManualSheet] = useState(false);
+  const [capturedCover, setCapturedCover] = useState<string | null>(null);
 
   const actorRef = useRef(actor);
   useEffect(() => {
@@ -68,8 +71,10 @@ export default function ScanPage() {
   const doLookup = useCallback(async (isbn: string) => {
     const currentActor = actorRef.current;
     if (!currentActor) {
-      setLookupError("Not connected. Please try again.");
+      const msg = "Not connected. Please reload the page.";
+      setLookupError(msg);
       setScanStatus("error");
+      toast.error(msg);
       return;
     }
     setScanStatus("looking-up");
@@ -78,8 +83,10 @@ export default function ScanPage() {
       const rawJson = await currentActor.lookupBookByIsbn(isbn);
       const book = parseOpenLibraryResponse(rawJson, isbn);
       if (!book) {
-        setLookupError("Book not found in Open Library. Try another ISBN.");
+        const msg = "Book not found. Try another ISBN or add it manually.";
+        setLookupError(msg);
         setScanStatus("error");
+        toast.error(msg);
       } else {
         setScannedBook(book);
         setScanStatus("found");
@@ -89,6 +96,7 @@ export default function ScanPage() {
       const msg = err instanceof Error ? err.message : "Failed to look up book";
       setLookupError(msg);
       setScanStatus("error");
+      toast.error(`Lookup failed: ${msg}`);
     }
   }, []);
 
@@ -136,6 +144,34 @@ export default function ScanPage() {
     };
   }, [isScanning, isActive, videoRef, doLookup]);
 
+  const captureCoverPhoto = useCallback((): string | null => {
+    const video = videoRef.current;
+    if (!video || video.readyState < 2) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 240;
+    canvas.height = 320;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    // Center-crop from video to fill 240x320
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const targetAspect = 240 / 320;
+    const videoAspect = vw / vh;
+    let sx = 0;
+    let sy = 0;
+    let sw = vw;
+    let sh = vh;
+    if (videoAspect > targetAspect) {
+      sw = vh * targetAspect;
+      sx = (vw - sw) / 2;
+    } else {
+      sh = vw / targetAspect;
+      sy = (vh - sh) / 2;
+    }
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 240, 320);
+    return canvas.toDataURL("image/jpeg", 0.8);
+  }, [videoRef]);
+
   const handleManualLookup = async () => {
     const isbn = manualIsbn.trim().replace(/[-\s]/g, "");
     if (!isbn) return;
@@ -164,6 +200,36 @@ export default function ScanPage() {
       toast.success(`"${scannedBook.title}" added to your library`);
       setShowResultSheet(false);
       setScannedBook(null);
+      setScanStatus("idle");
+      if (isActive && isBarcodeSupported) {
+        setIsScanning(true);
+        setScanStatus("scanning");
+      }
+    } catch {
+      toast.error("Failed to add book. Please try again.");
+    }
+  };
+
+  const handleAddManualBook = async (fields: {
+    title: string;
+    author: string;
+    publisher: string;
+    year: string;
+  }) => {
+    const book: Book = {
+      isbn: `manual-${Date.now()}`,
+      title: fields.title,
+      author: fields.author,
+      publisher: fields.publisher,
+      year: fields.year,
+      coverUrl: capturedCover ?? "",
+      description: "",
+    };
+    try {
+      await addBook.mutateAsync(book);
+      toast.success(`"${book.title}" added to your library`);
+      setShowManualSheet(false);
+      setCapturedCover(null);
       setScanStatus("idle");
       if (isActive && isBarcodeSupported) {
         setIsScanning(true);
@@ -207,12 +273,16 @@ export default function ScanPage() {
             </div>
 
             {/* Status label */}
-            <div className="absolute bottom-24 left-0 right-0 flex justify-center z-10">
+            <div className="absolute bottom-24 left-0 right-0 flex justify-center z-10 px-6">
               <motion.div
                 key={scanStatus}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-black/70 backdrop-blur-sm text-white rounded-full px-4 py-2 text-sm font-sans"
+                className={`bg-black/70 backdrop-blur-sm text-white text-sm font-sans flex flex-col items-center ${
+                  scanStatus === "error"
+                    ? "rounded-2xl px-5 py-3 gap-2"
+                    : "rounded-full px-4 py-2"
+                }`}
               >
                 {scanStatus === "scanning" && "Point camera at ISBN barcode"}
                 {scanStatus === "found" && `Found: ${scannedIsbn}`}
@@ -223,7 +293,22 @@ export default function ScanPage() {
                   </span>
                 )}
                 {scanStatus === "error" && (
-                  <span className="text-red-400">{lookupError}</span>
+                  <>
+                    <span className="text-red-400 text-center">
+                      {lookupError}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      data-ocid="scan.manual.open_modal_button"
+                      className="mt-1 font-sans text-xs"
+                      onClick={() => {
+                        setShowManualSheet(true);
+                      }}
+                    >
+                      Add Book Manually →
+                    </Button>
+                  </>
                 )}
                 {scanStatus === "idle" && "Initializing camera…"}
               </motion.div>
@@ -282,7 +367,7 @@ export default function ScanPage() {
         )}
       </div>
 
-      {/* Manual ISBN entry */}
+      {/* Manual ISBN entry + Add Book Without Barcode */}
       <div className="shrink-0 bg-card border-t border-border px-4 py-4">
         <p className="text-xs text-muted-foreground font-sans text-center mb-3">
           <ScanLine className="inline w-3.5 h-3.5 mr-1 align-middle" />
@@ -292,7 +377,14 @@ export default function ScanPage() {
           <Input
             data-ocid="scan.input"
             value={manualIsbn}
-            onChange={(e) => setManualIsbn(e.target.value)}
+            onChange={(e) => {
+              setManualIsbn(e.target.value);
+              // Reset error state so the user can try again
+              if (scanStatus === "error") {
+                setScanStatus("idle");
+                setLookupError(null);
+              }
+            }}
             placeholder="e.g. 9780743273565"
             className="flex-1 font-sans font-mono bg-background"
             onKeyDown={(e) => e.key === "Enter" && handleManualLookup()}
@@ -311,6 +403,32 @@ export default function ScanPage() {
             )}
           </Button>
         </div>
+
+        {/* Inline error display under the ISBN input */}
+        {scanStatus === "error" && lookupError && (
+          <p
+            data-ocid="scan.error_state"
+            className="text-xs text-destructive font-sans mt-1.5"
+          >
+            {lookupError}
+          </p>
+        )}
+
+        <div className="mt-3 flex items-center gap-3">
+          <Separator className="flex-1" />
+          <span className="text-xs text-muted-foreground font-sans">or</span>
+          <Separator className="flex-1" />
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          data-ocid="manual.open_modal_button"
+          className="w-full font-sans text-sm mt-2 gap-2"
+          onClick={() => setShowManualSheet(true)}
+        >
+          <BookPlus className="w-4 h-4" />
+          Add Book Without Barcode
+        </Button>
       </div>
 
       <ScanResultSheet
@@ -322,6 +440,22 @@ export default function ScanPage() {
         onAddToLibrary={handleAddToLibrary}
         onScanAgain={handleScanAgain}
         onClose={() => setShowResultSheet(false)}
+      />
+
+      <ManualBookSheet
+        isOpen={showManualSheet}
+        capturedCover={capturedCover}
+        isAdding={addBook.isPending}
+        onCaptureCover={() => {
+          const photo = captureCoverPhoto();
+          if (photo) setCapturedCover(photo);
+          else toast.error("Camera not ready. Try again.");
+        }}
+        onAdd={handleAddManualBook}
+        onClose={() => {
+          setShowManualSheet(false);
+          setCapturedCover(null);
+        }}
       />
     </div>
   );
