@@ -7,8 +7,9 @@ import { useGetBooks } from "./hooks/useQueries";
 import LibraryPage from "./pages/LibraryPage";
 import LoginPage from "./pages/LoginPage";
 import ScanPage from "./pages/ScanPage";
+import SettingsPage from "./pages/SettingsPage";
 
-type Tab = "library" | "scan";
+export type Tab = "library" | "scan" | "settings";
 
 function AppContent() {
   const [activeTab, setActiveTab] = useState<Tab>("library");
@@ -23,8 +24,10 @@ function AppContent() {
       >
         {activeTab === "library" ? (
           <LibraryPage onStartScanning={() => setActiveTab("scan")} />
-        ) : (
+        ) : activeTab === "scan" ? (
           <ScanPage />
+        ) : (
+          <SettingsPage />
         )}
       </Layout>
       <Toaster richColors position="top-center" />

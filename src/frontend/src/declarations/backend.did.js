@@ -8,7 +8,7 @@
 
 import { IDL } from '@icp-sdk/core/candid';
 
-export const Book = IDL.Record({
+export const AddBookInput = IDL.Record({
   'title' : IDL.Text,
   'isbn' : IDL.Text,
   'publisher' : IDL.Text,
@@ -21,6 +21,15 @@ export const UserRole = IDL.Variant({
   'admin' : IDL.Null,
   'user' : IDL.Null,
   'guest' : IDL.Null,
+});
+export const Book = IDL.Record({
+  'title' : IDL.Text,
+  'isbn' : IDL.Text,
+  'publisher' : IDL.Text,
+  'year' : IDL.Text,
+  'description' : IDL.Text,
+  'author' : IDL.Text,
+  'coverUrl' : IDL.Text,
 });
 export const UserProfile = IDL.Record({ 'name' : IDL.Text });
 export const http_header = IDL.Record({
@@ -41,34 +50,62 @@ export const TransformationOutput = IDL.Record({
   'body' : IDL.Vec(IDL.Nat8),
   'headers' : IDL.Vec(http_header),
 });
+export const BookUpdates = IDL.Variant({
+  'title' : IDL.Text,
+  'publisher' : IDL.Text,
+  'year' : IDL.Text,
+  'description' : IDL.Text,
+  'author' : IDL.Text,
+  'coverUrl' : IDL.Text,
+});
+export const BookUpdate = IDL.Record({
+  'isbn' : IDL.Text,
+  'updates' : BookUpdates,
+});
 
 export const idlService = IDL.Service({
   '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
-  'addCallerUserBook' : IDL.Func([Book], [], []),
+  'addCallerUserBook' : IDL.Func([AddBookInput], [], []),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
   'getCallerUserBooks' : IDL.Func([], [IDL.Vec(Book)], ['query']),
   'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
   'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+  'getSharedLibraryInfo' : IDL.Func(
+      [],
+      [
+        IDL.Record({
+          'authorizedGuests' : IDL.Vec(IDL.Principal),
+          'linkedOwner' : IDL.Opt(IDL.Principal),
+        }),
+      ],
+      ['query'],
+    ),
   'getUserProfile' : IDL.Func(
       [IDL.Principal],
       [IDL.Opt(UserProfile)],
       ['query'],
     ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+  'linkToLibrary' : IDL.Func([IDL.Principal], [], []),
   'lookupBookByIsbn' : IDL.Func([IDL.Text], [IDL.Text], []),
+  'removeAuthorizedAddress' : IDL.Func([IDL.Principal], [], []),
   'removeCallerUserBook' : IDL.Func([IDL.Text], [], []),
+  'revokeSharedAccess' : IDL.Func([IDL.Principal], [], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+  'shareLibraryWith' : IDL.Func([IDL.Principal], [], []),
   'transform' : IDL.Func(
       [TransformationInput],
       [TransformationOutput],
       ['query'],
     ),
+  'unlinkLibrary' : IDL.Func([], [], []),
+  'updateCallerUserBook' : IDL.Func([BookUpdate], [], []),
 });
 
 export const idlInitArgs = [];
 
 export const idlFactory = ({ IDL }) => {
-  const Book = IDL.Record({
+  const AddBookInput = IDL.Record({
     'title' : IDL.Text,
     'isbn' : IDL.Text,
     'publisher' : IDL.Text,
@@ -81,6 +118,15 @@ export const idlFactory = ({ IDL }) => {
     'admin' : IDL.Null,
     'user' : IDL.Null,
     'guest' : IDL.Null,
+  });
+  const Book = IDL.Record({
+    'title' : IDL.Text,
+    'isbn' : IDL.Text,
+    'publisher' : IDL.Text,
+    'year' : IDL.Text,
+    'description' : IDL.Text,
+    'author' : IDL.Text,
+    'coverUrl' : IDL.Text,
   });
   const UserProfile = IDL.Record({ 'name' : IDL.Text });
   const http_header = IDL.Record({ 'value' : IDL.Text, 'name' : IDL.Text });
@@ -98,28 +144,53 @@ export const idlFactory = ({ IDL }) => {
     'body' : IDL.Vec(IDL.Nat8),
     'headers' : IDL.Vec(http_header),
   });
+  const BookUpdates = IDL.Variant({
+    'title' : IDL.Text,
+    'publisher' : IDL.Text,
+    'year' : IDL.Text,
+    'description' : IDL.Text,
+    'author' : IDL.Text,
+    'coverUrl' : IDL.Text,
+  });
+  const BookUpdate = IDL.Record({ 'isbn' : IDL.Text, 'updates' : BookUpdates });
   
   return IDL.Service({
     '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
-    'addCallerUserBook' : IDL.Func([Book], [], []),
+    'addCallerUserBook' : IDL.Func([AddBookInput], [], []),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
     'getCallerUserBooks' : IDL.Func([], [IDL.Vec(Book)], ['query']),
     'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
     'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
+    'getSharedLibraryInfo' : IDL.Func(
+        [],
+        [
+          IDL.Record({
+            'authorizedGuests' : IDL.Vec(IDL.Principal),
+            'linkedOwner' : IDL.Opt(IDL.Principal),
+          }),
+        ],
+        ['query'],
+      ),
     'getUserProfile' : IDL.Func(
         [IDL.Principal],
         [IDL.Opt(UserProfile)],
         ['query'],
       ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
+    'linkToLibrary' : IDL.Func([IDL.Principal], [], []),
     'lookupBookByIsbn' : IDL.Func([IDL.Text], [IDL.Text], []),
+    'removeAuthorizedAddress' : IDL.Func([IDL.Principal], [], []),
     'removeCallerUserBook' : IDL.Func([IDL.Text], [], []),
+    'revokeSharedAccess' : IDL.Func([IDL.Principal], [], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
+    'shareLibraryWith' : IDL.Func([IDL.Principal], [], []),
     'transform' : IDL.Func(
         [TransformationInput],
         [TransformationOutput],
         ['query'],
       ),
+    'unlinkLibrary' : IDL.Func([], [], []),
+    'updateCallerUserBook' : IDL.Func([BookUpdate], [], []),
   });
 };
 

@@ -12,6 +12,34 @@ export interface http_request_result {
     body: Uint8Array;
     headers: Array<http_header>;
 }
+export interface AddBookInput {
+    title: string;
+    isbn: string;
+    publisher: string;
+    year: string;
+    description: string;
+    author: string;
+    coverUrl: string;
+}
+export type BookUpdates = {
+    __kind__: "title";
+    title: string;
+} | {
+    __kind__: "publisher";
+    publisher: string;
+} | {
+    __kind__: "year";
+    year: string;
+} | {
+    __kind__: "description";
+    description: string;
+} | {
+    __kind__: "author";
+    author: string;
+} | {
+    __kind__: "coverUrl";
+    coverUrl: string;
+};
 export interface TransformationOutput {
     status: bigint;
     body: Uint8Array;
@@ -20,6 +48,10 @@ export interface TransformationOutput {
 export interface TransformationInput {
     context: Uint8Array;
     response: http_request_result;
+}
+export interface BookUpdate {
+    isbn: string;
+    updates: BookUpdates;
 }
 export interface Book {
     title: string;
@@ -43,15 +75,25 @@ export enum UserRole {
     guest = "guest"
 }
 export interface backendInterface {
-    addCallerUserBook(book: Book): Promise<void>;
+    addCallerUserBook(input: AddBookInput): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     getCallerUserBooks(): Promise<Array<Book>>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
+    getSharedLibraryInfo(): Promise<{
+        authorizedGuests: Array<Principal>;
+        linkedOwner?: Principal;
+    }>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    linkToLibrary(owner: Principal): Promise<void>;
     lookupBookByIsbn(isbn: string): Promise<string>;
+    removeAuthorizedAddress(guest: Principal): Promise<void>;
     removeCallerUserBook(isbn: string): Promise<void>;
+    revokeSharedAccess(guest: Principal): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    shareLibraryWith(guest: Principal): Promise<void>;
     transform(input: TransformationInput): Promise<TransformationOutput>;
+    unlinkLibrary(): Promise<void>;
+    updateCallerUserBook(update: BookUpdate): Promise<void>;
 }

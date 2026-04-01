@@ -94,6 +94,34 @@ export interface http_request_result {
     body: Uint8Array;
     headers: Array<http_header>;
 }
+export interface AddBookInput {
+    title: string;
+    isbn: string;
+    publisher: string;
+    year: string;
+    description: string;
+    author: string;
+    coverUrl: string;
+}
+export type BookUpdates = {
+    __kind__: "title";
+    title: string;
+} | {
+    __kind__: "publisher";
+    publisher: string;
+} | {
+    __kind__: "year";
+    year: string;
+} | {
+    __kind__: "description";
+    description: string;
+} | {
+    __kind__: "author";
+    author: string;
+} | {
+    __kind__: "coverUrl";
+    coverUrl: string;
+};
 export interface TransformationOutput {
     status: bigint;
     body: Uint8Array;
@@ -102,6 +130,10 @@ export interface TransformationOutput {
 export interface TransformationInput {
     context: Uint8Array;
     response: http_request_result;
+}
+export interface BookUpdate {
+    isbn: string;
+    updates: BookUpdates;
 }
 export interface Book {
     title: string;
@@ -126,19 +158,29 @@ export enum UserRole {
 }
 export interface backendInterface {
     _initializeAccessControlWithSecret(userSecret: string): Promise<void>;
-    addCallerUserBook(book: Book): Promise<void>;
+    addCallerUserBook(input: AddBookInput): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     getCallerUserBooks(): Promise<Array<Book>>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
+    getSharedLibraryInfo(): Promise<{
+        authorizedGuests: Array<Principal>;
+        linkedOwner?: Principal;
+    }>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
+    linkToLibrary(owner: Principal): Promise<void>;
     lookupBookByIsbn(isbn: string): Promise<string>;
+    removeAuthorizedAddress(guest: Principal): Promise<void>;
     removeCallerUserBook(isbn: string): Promise<void>;
+    revokeSharedAccess(guest: Principal): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
+    shareLibraryWith(guest: Principal): Promise<void>;
     transform(input: TransformationInput): Promise<TransformationOutput>;
+    unlinkLibrary(): Promise<void>;
+    updateCallerUserBook(update: BookUpdate): Promise<void>;
 }
-import type { UserProfile as _UserProfile, UserRole as _UserRole } from "./declarations/backend.did.d.ts";
+import type { BookUpdate as _BookUpdate, BookUpdates as _BookUpdates, UserProfile as _UserProfile, UserRole as _UserRole } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async _initializeAccessControlWithSecret(arg0: string): Promise<void> {
@@ -155,7 +197,7 @@ export class Backend implements backendInterface {
             return result;
         }
     }
-    async addCallerUserBook(arg0: Book): Promise<void> {
+    async addCallerUserBook(arg0: AddBookInput): Promise<void> {
         if (this.processError) {
             try {
                 const result = await this.actor.addCallerUserBook(arg0);
@@ -225,6 +267,23 @@ export class Backend implements backendInterface {
             return from_candid_UserRole_n4(this._uploadFile, this._downloadFile, result);
         }
     }
+    async getSharedLibraryInfo(): Promise<{
+        authorizedGuests: Array<Principal>;
+        linkedOwner?: Principal;
+    }> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getSharedLibraryInfo();
+                return from_candid_record_n6(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getSharedLibraryInfo();
+            return from_candid_record_n6(this._uploadFile, this._downloadFile, result);
+        }
+    }
     async getUserProfile(arg0: Principal): Promise<UserProfile | null> {
         if (this.processError) {
             try {
@@ -253,6 +312,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async linkToLibrary(arg0: Principal): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.linkToLibrary(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.linkToLibrary(arg0);
+            return result;
+        }
+    }
     async lookupBookByIsbn(arg0: string): Promise<string> {
         if (this.processError) {
             try {
@@ -264,6 +337,20 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.lookupBookByIsbn(arg0);
+            return result;
+        }
+    }
+    async removeAuthorizedAddress(arg0: Principal): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.removeAuthorizedAddress(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.removeAuthorizedAddress(arg0);
             return result;
         }
     }
@@ -281,6 +368,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async revokeSharedAccess(arg0: Principal): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.revokeSharedAccess(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.revokeSharedAccess(arg0);
+            return result;
+        }
+    }
     async saveCallerUserProfile(arg0: UserProfile): Promise<void> {
         if (this.processError) {
             try {
@@ -292,6 +393,20 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.saveCallerUserProfile(arg0);
+            return result;
+        }
+    }
+    async shareLibraryWith(arg0: Principal): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.shareLibraryWith(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.shareLibraryWith(arg0);
             return result;
         }
     }
@@ -309,12 +424,55 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async unlinkLibrary(): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.unlinkLibrary();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.unlinkLibrary();
+            return result;
+        }
+    }
+    async updateCallerUserBook(arg0: BookUpdate): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.updateCallerUserBook(to_candid_BookUpdate_n8(this._uploadFile, this._downloadFile, arg0));
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.updateCallerUserBook(to_candid_BookUpdate_n8(this._uploadFile, this._downloadFile, arg0));
+            return result;
+        }
+    }
 }
 function from_candid_UserRole_n4(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRole): UserRole {
     return from_candid_variant_n5(_uploadFile, _downloadFile, value);
 }
 function from_candid_opt_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_UserProfile]): UserProfile | null {
     return value.length === 0 ? null : value[0];
+}
+function from_candid_opt_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [Principal]): Principal | null {
+    return value.length === 0 ? null : value[0];
+}
+function from_candid_record_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    authorizedGuests: Array<Principal>;
+    linkedOwner: [] | [Principal];
+}): {
+    authorizedGuests: Array<Principal>;
+    linkedOwner?: Principal;
+} {
+    return {
+        authorizedGuests: value.authorizedGuests,
+        linkedOwner: record_opt_to_undefined(from_candid_opt_n7(_uploadFile, _downloadFile, value.linkedOwner))
+    };
 }
 function from_candid_variant_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     admin: null;
@@ -325,8 +483,71 @@ function from_candid_variant_n5(_uploadFile: (file: ExternalBlob) => Promise<Uin
 }): UserRole {
     return "admin" in value ? UserRole.admin : "user" in value ? UserRole.user : "guest" in value ? UserRole.guest : value;
 }
+function to_candid_BookUpdate_n8(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: BookUpdate): _BookUpdate {
+    return to_candid_record_n9(_uploadFile, _downloadFile, value);
+}
+function to_candid_BookUpdates_n10(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: BookUpdates): _BookUpdates {
+    return to_candid_variant_n11(_uploadFile, _downloadFile, value);
+}
 function to_candid_UserRole_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): _UserRole {
     return to_candid_variant_n2(_uploadFile, _downloadFile, value);
+}
+function to_candid_record_n9(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    isbn: string;
+    updates: BookUpdates;
+}): {
+    isbn: string;
+    updates: _BookUpdates;
+} {
+    return {
+        isbn: value.isbn,
+        updates: to_candid_BookUpdates_n10(_uploadFile, _downloadFile, value.updates)
+    };
+}
+function to_candid_variant_n11(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    __kind__: "title";
+    title: string;
+} | {
+    __kind__: "publisher";
+    publisher: string;
+} | {
+    __kind__: "year";
+    year: string;
+} | {
+    __kind__: "description";
+    description: string;
+} | {
+    __kind__: "author";
+    author: string;
+} | {
+    __kind__: "coverUrl";
+    coverUrl: string;
+}): {
+    title: string;
+} | {
+    publisher: string;
+} | {
+    year: string;
+} | {
+    description: string;
+} | {
+    author: string;
+} | {
+    coverUrl: string;
+} {
+    return value.__kind__ === "title" ? {
+        title: value.title
+    } : value.__kind__ === "publisher" ? {
+        publisher: value.publisher
+    } : value.__kind__ === "year" ? {
+        year: value.year
+    } : value.__kind__ === "description" ? {
+        description: value.description
+    } : value.__kind__ === "author" ? {
+        author: value.author
+    } : value.__kind__ === "coverUrl" ? {
+        coverUrl: value.coverUrl
+    } : value;
 }
 function to_candid_variant_n2(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: UserRole): {
     admin: null;

@@ -10,6 +10,15 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface AddBookInput {
+  'title' : string,
+  'isbn' : string,
+  'publisher' : string,
+  'year' : string,
+  'description' : string,
+  'author' : string,
+  'coverUrl' : string,
+}
 export interface Book {
   'title' : string,
   'isbn' : string,
@@ -19,6 +28,13 @@ export interface Book {
   'author' : string,
   'coverUrl' : string,
 }
+export interface BookUpdate { 'isbn' : string, 'updates' : BookUpdates }
+export type BookUpdates = { 'title' : string } |
+  { 'publisher' : string } |
+  { 'year' : string } |
+  { 'description' : string } |
+  { 'author' : string } |
+  { 'coverUrl' : string };
 export interface TransformationInput {
   'context' : Uint8Array,
   'response' : http_request_result,
@@ -40,17 +56,27 @@ export interface http_request_result {
 }
 export interface _SERVICE {
   '_initializeAccessControlWithSecret' : ActorMethod<[string], undefined>,
-  'addCallerUserBook' : ActorMethod<[Book], undefined>,
+  'addCallerUserBook' : ActorMethod<[AddBookInput], undefined>,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
   'getCallerUserBooks' : ActorMethod<[], Array<Book>>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
+  'getSharedLibraryInfo' : ActorMethod<
+    [],
+    { 'authorizedGuests' : Array<Principal>, 'linkedOwner' : [] | [Principal] }
+  >,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
+  'linkToLibrary' : ActorMethod<[Principal], undefined>,
   'lookupBookByIsbn' : ActorMethod<[string], string>,
+  'removeAuthorizedAddress' : ActorMethod<[Principal], undefined>,
   'removeCallerUserBook' : ActorMethod<[string], undefined>,
+  'revokeSharedAccess' : ActorMethod<[Principal], undefined>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
+  'shareLibraryWith' : ActorMethod<[Principal], undefined>,
   'transform' : ActorMethod<[TransformationInput], TransformationOutput>,
+  'unlinkLibrary' : ActorMethod<[], undefined>,
+  'updateCallerUserBook' : ActorMethod<[BookUpdate], undefined>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

@@ -1,8 +1,7 @@
 import { cn } from "@/lib/utils";
-import { BookMarked, Library, ScanLine } from "lucide-react";
+import { BookMarked, Library, ScanLine, Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
-
-type Tab = "library" | "scan";
+import type { Tab } from "../App";
 
 interface LayoutProps {
   children: ReactNode;
@@ -86,6 +85,26 @@ export default function Layout({
             />
           </div>
           Scan
+        </button>
+
+        <button
+          type="button"
+          data-ocid="nav.settings.link"
+          className={cn(
+            "flex-1 flex flex-col items-center gap-1 py-3 px-4 transition-colors font-sans text-xs font-medium",
+            activeTab === "settings"
+              ? "text-primary"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+          onClick={() => onTabChange("settings")}
+        >
+          <Settings2
+            className={cn(
+              "w-5 h-5 transition-all",
+              activeTab === "settings" && "fill-primary/10",
+            )}
+          />
+          Sharing
         </button>
       </nav>
     </div>

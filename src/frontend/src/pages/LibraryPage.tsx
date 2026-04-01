@@ -1,14 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Download, ScanLine, Search } from "lucide-react";
+import { BookOpen, Download, Link2, ScanLine, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Book } from "../backend";
 import BookCard from "../components/BookCard";
 import BookDetailSheet from "../components/BookDetailSheet";
-import { useGetBooks } from "../hooks/useQueries";
+import { useGetBooks, useGetSharedLibraryInfo } from "../hooks/useQueries";
 import { exportBooksToCSV } from "../utils/csvExport";
 
 interface LibraryPageProps {
@@ -17,9 +17,12 @@ interface LibraryPageProps {
 
 export default function LibraryPage({ onStartScanning }: LibraryPageProps) {
   const { data: books = [], isLoading } = useGetBooks();
+  const { data: sharingInfo } = useGetSharedLibraryInfo();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [showDetail, setShowDetail] = useState(false);
+
+  const linkedOwner = sharingInfo?.linkedOwner;
 
   const filteredBooks = books.filter(
     (book) =>
@@ -44,6 +47,23 @@ export default function LibraryPage({ onStartScanning }: LibraryPageProps) {
 
   return (
     <div className="flex flex-col h-full">
+      {/* Shared library banner */}
+      {linkedOwner && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="shrink-0 flex items-center gap-2 px-4 py-2 bg-accent/15 border-b border-accent/30"
+        >
+          <Link2 className="w-3.5 h-3.5 text-accent-foreground shrink-0" />
+          <p className="text-xs font-sans text-accent-foreground">
+            Viewing shared library ·{" "}
+            <span className="font-mono">
+              {linkedOwner.toString().slice(0, 8)}…
+            </span>
+          </p>
+        </motion.div>
+      )}
+
       {/* Search + Export bar */}
       <div className="shrink-0 px-4 pt-4 pb-3 bg-background">
         <div className="flex gap-2">
